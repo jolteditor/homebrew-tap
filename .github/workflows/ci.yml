@@ -21,9 +21,12 @@ jobs:
       - name: Check the casks
         run: |
           eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
-          mkdir -p "$(brew --repository)/Library/Taps/jolteditor"
-          cp -R . "$(brew --repository)/Library/Taps/jolteditor/homebrew-tap"
-          brew style jolteditor/tap
+          tap="$(brew --repository)/Library/Taps/jolteditor/homebrew-tap"
+          mkdir -p "$(dirname "$tap")"
+          cp -R . "$tap"
+          for folder in Casks Formula; do
+            if [ -d "$tap/$folder" ]; then brew style "$tap/$folder"; fi
+          done
 
   # Not for the commits of update.yml, which start no other workflows.
   install:
