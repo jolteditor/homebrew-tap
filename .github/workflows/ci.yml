@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  style:
+    name: Style
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest
+      - name: Check the casks
+        run: |
+          eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
+          mkdir -p "$(brew --repository)/Library/Taps/jolteditor"
+          cp -R . "$(brew --repository)/Library/Taps/jolteditor/homebrew-tap"
+          brew style jolteditor/tap
+
+  # Not for the commits of update.yml, which start no other workflows.
+  install:
+    name: Install on macOS
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install, look and uninstall
+        run: |
+          mkdir -p "$(brew --repository)/Library/Taps/jolteditor"
+          cp -R . "$(brew --repository)/Library/Taps/jolteditor/homebrew-tap"
+          for cask in Casks/*.rb; do
+            name=$(basename "$cask" .rb)
+            brew install --cask "jolteditor/tap/$name"
+            brew audit --cask "jolteditor/tap/$name"
+            brew livecheck --cask "jolteditor/tap/$name"
+          done
+          for app in /Applications/Jolt*.app; do
+            codesign --verify --strict "$app"
+            "$app/Contents/MacOS/jolt" --version
+          done
+          for cask in Casks/*.rb; do brew uninstall --cask "jolteditor/tap/$(basename "$cask" .rb)"; done
+          ! ls -d /Applications/Jolt*.app

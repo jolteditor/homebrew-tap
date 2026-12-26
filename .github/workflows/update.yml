@@ -1,0 +1,39 @@
+# Looks for new versions, and commits them. The projects start it when they have released one.
+name: Update
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: update
+
+# With this, a failure before a `|` counts too.
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  update:
+    name: Update
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Look for new versions
+        run: ./update.py | tee "$RUNNER_TEMP/found"
+      # One that failed must not hold up the others.
+      - name: Commit them
+        if: ${{ !cancelled() }}
+        run: |
+          message=$(sed -n 's/\(.*\): \(.*\), which is new$/\1 \2/p' "$RUNNER_TEMP/found" | paste -sd, - | sed 's/,/, /g')
+          ./commit.sh "$message" .
