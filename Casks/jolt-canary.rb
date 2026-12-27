@@ -1,6 +1,6 @@
 cask "jolt-canary" do
-  version "0.1.0-canary.111"
-  sha256 "021bb59ff8b324e54447420899a43e20c0ab3d5cc9f328e81c888c5f9adae1bc"
+  version "0.1.0-canary.113"
+  sha256 "266657d1b0cd50c934130f7b408df720c3c5ddd410d622604be2912a654d76a3"
 
   url "https://github.com/jolteditor/jolt/releases/download/canary/jolt-#{version}-macos-aarch64.tar.gz"
   name "Jolt Canary"
