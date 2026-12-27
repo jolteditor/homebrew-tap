@@ -19,6 +19,7 @@ cask "jolt-canary" do
   depends_on :macos
 
   app "Jolt Canary.app"
+  binary "#{appdir}/Jolt Canary.app/Contents/Resources/bin/jolt-canary"
 
   uninstall quit: "com.jolteditor.JoltCanary"
 
