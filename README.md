@@ -8,7 +8,7 @@ brew install --cask jolteditor/tap/jolt-canary
 
 | Cask | What it is |
 |---|---|
-| `jolt-canary` | The newest builds. It installs beside `jolt`, with settings of its own |
+| `jolt-canary` | Built from the latest changes. Can be installed alongside `jolt` |
 | `jolt` | Jolt. It comes with the first stable version |
 
 - **macOS blocks the app at first**, as it has no certificate from Apple. Open it once, then choose Open Anyway in System
