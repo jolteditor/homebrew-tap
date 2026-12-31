@@ -3,18 +3,20 @@
 [Jolt](https://github.com/jolteditor/jolt) for [Homebrew](https://brew.sh), on Macs with Apple silicon:
 
 ```sh
-brew install --cask jolteditor/tap/jolt-canary
+brew install --cask jolteditor/tap/jolt
 ```
 
 | Cask | What it is |
 |---|---|
+| `jolt` | Latest stable release |
 | `jolt-canary` | Built from the latest changes. Can be installed alongside `jolt` |
-| `jolt` | Jolt. It comes with the first stable version |
+
+To install Canary, run `brew install --cask jolteditor/tap/jolt-canary`.
 
 - **macOS blocks the app at first**, as it has no certificate from Apple. Open it once, then choose Open Anyway in System
   Settings, Privacy & Security.
 - **It updates itself.** `brew upgrade` works too.
-- **`brew uninstall --cask jolt-canary`** keeps the settings. With `--zap` they go to the Trash.
+- **`brew uninstall --cask jolt`** keeps the settings. With `--zap` they go to the Trash.
 
 ## How it is kept up to date
 
