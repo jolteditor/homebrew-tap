@@ -1,8 +1,9 @@
 """python3 -m unittest"""
 
 import unittest
+from unittest.mock import Mock
 
-from update import update
+from update import order, update
 
 CASK = '''cask "jolt-canary" do
   version "0.1.0-canary.8"
@@ -31,17 +32,28 @@ def release(*names):
 
 
 class Update(unittest.TestCase):
-    def test_canary_ten_comes_after_nine(self):
-        files = release(*(f"jolt-0.1.0-canary.{number}-macos-aarch64.{end}" for number in (9, 10) for end in ("tar.gz", "dmg")))
-        text, version = update(CASK, files)
-        self.assertEqual(version, "0.1.0-canary.10")
-        self.assertIn('version "0.1.0-canary.10"', text)
-        self.assertIn('sha256 "hash of jolt-0.1.0-canary.10-macos-aarch64.tar.gz"', text)
-        self.assertEqual(update(text, files)[0], text)
+    def test_canary_follows_the_feed_through_migration_and_later_releases(self):
+        text = CASK
+        for number, tag in [(9, "canary"), (10, "canary-0.1.0-10"), (11, "canary-0.1.0-11")]:
+            version = f"0.1.0-canary.{number}"
+            name = f"jolt-{version}-macos-aarch64.tar.gz"
+            url = f"https://github.com/jolteditor/jolt/releases/download/{tag}/{name}"
+            feed = {"version": version, "channel": "canary",
+                    "files": {"macos-aarch64": {"url": url, "sha256": f"hash of {name}"}}}
+            files = Mock(side_effect=release(name, "jolt-0.1.0-canary.99-macos-aarch64.tar.gz"))
+            text, picked = update(text, files, lambda repo: feed)
+            files.assert_called_once_with("jolteditor/jolt", tag)
+            self.assertEqual(picked, version)
+            self.assertIn(url, text.replace("#{version}", version))
+            self.assertIn(f'sha256 "hash of {name}"', text)
+            self.assertEqual(update(text, files, lambda repo: feed)[0], text)
+            feed["files"]["macos-aarch64"]["sha256"] = "wrong"
+            with self.assertRaises(ValueError):
+                update(text, files, lambda repo: feed)
 
-    def test_the_next_version_comes_after_all_canaries_of_the_last(self):
-        files = release("jolt-0.1.0-canary.90-macos-aarch64.tar.gz", "jolt-0.2.0-canary.3-macos-aarch64.tar.gz")
-        self.assertEqual(update(CASK, files)[1], "0.2.0-canary.3")
+    def test_canary_order(self):
+        versions = ["0.1.0-canary.9", "0.1.0-canary.10", "0.1.0", "0.2.0-canary.3"]
+        self.assertEqual(sorted(reversed(versions), key=order), versions)
 
     def test_several_files_have_a_hash_each(self):
         text, version = update(FORMULA, release("hangar-1.3.0-macos-aarch64.tar.gz", "hangar-1.3.0-linux-x86_64.tar.gz"))
@@ -52,7 +64,7 @@ class Update(unittest.TestCase):
         with self.assertRaises(ValueError):
             update(FORMULA, release("hangar-1.3.0-macos-aarch64.tar.gz"))
         with self.assertRaises(ValueError):
-            update(CASK, lambda repository, tag: None)
+            update(FORMULA, lambda repository, tag: None)
 
 
 if __name__ == "__main__":

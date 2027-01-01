@@ -28,7 +28,9 @@ Put it in `Casks` or `Formula`, with any version and hashes. It needs one `versi
 to be files of a release in this organization, with `#{version}` in their names:
 
 - `/releases/download/v#{version}/…` is for stable versions, from the release that GitHub marks as the latest.
-- `/releases/download/canary/…` is for versions such as `0.2.0-canary.142`, which are all in the release `canary`.
+- For the Canary cask, `update.py` reads `canary.json` from the project's `canary-feed` branch, checks the macOS archive
+  against the release digest and updates the tag, version and hash together. For example, `0.2.0-canary.313` uses
+  `/releases/download/canary-0.2.0-313/…`. The original `/download/canary/` URL stays valid through the migration.
 
 Then run `./update.py`.
 

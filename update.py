@@ -3,8 +3,7 @@
 
     ./update.py
 
-Their addresses tell where to look: `/releases/download/canary/` is the release with the tag `canary`, and
-`/releases/download/v#{version}/` the one that GitHub marks as the latest. Needs gh.
+For Canary the feed branch selects the release. Stable versions use GitHub's latest release. Needs gh.
 """
 
 import json
@@ -45,11 +44,40 @@ def order(version):
     return numbers if len(numbers) == 4 else [*numbers, sys.maxsize]
 
 
-def update(text, files_of):
+def canary(repository):
+    # Read the branch directly. The public redirect may still be cached when the workflow starts.
+    data = subprocess.check_output(["gh", "api", "-H", "Accept: application/vnd.github.raw+json",
+                                    f"repos/{repository}/contents/canary.json?ref=canary-feed"])
+    return json.loads(json.loads(data)["feed"])
+
+
+def update(text, files_of, read_canary=canary):
     """The text of a cask or formula with the newest version that has all of its files."""
     urls = URL.findall(text)
     if not urls or len(urls) != len(HASH.findall(text)) or len(VERSION.findall(text)) != 1:
         raise ValueError("it needs one version, and as many hashes as addresses")
+    if len(urls) == 1 and (urls[0][1] == "canary" or urls[0][1].startswith("canary-")):
+        repository, tag, name = urls[0]
+        feed = read_canary(repository)
+        version = feed["version"]
+        if feed["channel"] != "canary" or not re.fullmatch(r"\d+\.\d+\.\d+-canary\.\d+", version):
+            raise ValueError("invalid Canary feed")
+        asset = feed["files"]["macos-aarch64"]
+        expected = name.replace("#{version}", version)
+        new_tag = "canary-" + version.replace("-canary.", "-")
+        root = f"https://github.com/{repository}/releases/download/"
+        # Keep the rolling URL while the feed still points to the migration seed.
+        if asset["url"] == f"{root}canary/{expected}" and tag == "canary":
+            new_tag = "canary"
+        if asset["url"] != f"{root}{new_tag}/{expected}":
+            raise ValueError("unexpected Canary download URL")
+        files = files_of(repository, new_tag) or {}
+        if files.get(expected) != "sha256:" + asset["sha256"]:
+            raise ValueError("Canary release differs from the feed")
+        text = text.replace(f"{root}{tag}/", f"{root}{new_tag}/")
+        text = VERSION.sub(lambda match: match[1] + version + match[3], text)
+        return HASH.sub(lambda match: match[1] + asset["sha256"] + match[3], text), version
+
     found = [files_of(repository, tag) or {} for repository, tag, _ in urls]
     common = set.intersection(*(versions(files, name) for files, (_, _, name) in zip(found, urls)))
     if not common:
