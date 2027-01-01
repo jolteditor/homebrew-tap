@@ -36,7 +36,7 @@ cask "jolt-canary" do
   ]
 
   caveats <<~EOS
-    Apple hasn't notarized Jolt Canary. This cask removes quarantine from Jolt Canary.app,
-    bypassing Gatekeeper's first-launch check for this app.
+    Jolt Canary isn’t notarized by Apple. This cask removes the quarantine flag
+    so you can open Jolt Canary without a warning.
   EOS
 end
