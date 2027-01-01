@@ -47,8 +47,13 @@ jobs:
             brew audit --cask "jolteditor/tap/$name"
             brew livecheck --cask "jolteditor/tap/$name"
           done
-          for app in /Applications/Jolt*.app; do
+          for app in /Applications/Jolt.app "/Applications/Jolt Canary.app"; do
             codesign --verify --strict "$app"
+            attributes=$(/usr/bin/xattr -r "$app")
+            if [[ "$attributes" == *com.apple.quarantine* ]]; then
+              echo "Quarantine remains on or inside $app"
+              exit 1
+            fi
             "$app/Contents/MacOS/jolt" --version
           done
           for cask in Casks/*.rb; do brew uninstall --cask "jolteditor/tap/$(basename "$cask" .rb)"; done

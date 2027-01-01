@@ -21,6 +21,11 @@ cask "jolt" do
   app "Jolt.app"
   binary "#{appdir}/Jolt.app/Contents/Resources/bin/jolt"
 
+  # Remove this step once Apple notarizes the macOS releases.
+  postflight_steps do
+    run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{appdir}}/Jolt.app"]
+  end
+
   uninstall quit: "com.jolteditor.Jolt"
 
   zap trash: [
@@ -31,7 +36,7 @@ cask "jolt" do
   ]
 
   caveats <<~EOS
-    macOS blocks Jolt at first, as it has no certificate from Apple.
-    Open it once, then choose Open Anyway in System Settings, Privacy & Security.
+    Apple hasn't notarized Jolt. This cask removes quarantine from Jolt.app,
+    bypassing Gatekeeper's first-launch check for this app.
   EOS
 end

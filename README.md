@@ -1,6 +1,12 @@
 # Jolt's Homebrew tap
 
-[Jolt](https://github.com/jolteditor/jolt) for [Homebrew](https://brew.sh), on Macs with Apple silicon:
+This tap installs [Jolt](https://github.com/jolteditor/jolt) with [Homebrew](https://brew.sh) on Macs with Apple silicon.
+
+> Jolt signs both builds with its own certificate. Apple hasn't notarized them. On install and upgrade,
+> these casks remove the quarantine attribute from the app they install. This skips Gatekeeper's
+> first-launch check for that app. If you prefer to keep the check, [download the DMG](https://jolteditor.com/download).
+
+To install the stable release, run this command.
 
 ```sh
 brew install --cask jolteditor/tap/jolt
@@ -13,8 +19,6 @@ brew install --cask jolteditor/tap/jolt
 
 To install Canary, run `brew install --cask jolteditor/tap/jolt-canary`.
 
-- **macOS blocks the app at first**, as it has no certificate from Apple. Open it once, then choose Open Anyway in System
-  Settings, Privacy & Security.
 - **It updates itself.** `brew upgrade` works too.
 - **`brew uninstall --cask jolt`** keeps the settings. With `--zap` they go to the Trash.
 
